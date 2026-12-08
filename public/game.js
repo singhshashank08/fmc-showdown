@@ -300,6 +300,7 @@ function closeRoom(message='Room closed.') {
     announce('');
     byId('start').textContent = 'Start match';
     byId('pause').disabled = true;
+    syncPresentationScreen();
   }
   roomStatus.textContent = message;
   byId('start').disabled = false;
@@ -343,6 +344,7 @@ function attachChannel(connection, dataChannel) {
         message.fighters.some(f=>!f||!roster[f.index]||!Number.isFinite(f.x)||!Number.isFinite(f.y)))return;
       onlineActive=true;
       fighters=message.fighters;wins=message.wins;clock=message.clock;phase=message.phase;
+      presentationTime=message.presentationTime||0;
       pointWinner=message.pointWinner;specialText=message.specialText;specialUntil=message.specialUntil;
       const oldHitCount=cinematic?.side===message.cinematic?.side?(cinematic?.hitCount||0):0;
       cinematic=message.cinematic||null;celebration=message.celebration||null;
@@ -364,7 +366,7 @@ function attachChannel(connection, dataChannel) {
       }
       if(message.victory){victorySting();}
       if(message.fx)sfx(message.fx);
-      impact=message.impact;shake=message.shake;
+      impact=message.impact;shake=message.shake;syncPresentationScreen();
     }
   };
 }
@@ -485,7 +487,7 @@ let lastClip='', pendingFx='', pendingVictory=false;
 function sendSnapshot(now) {
   if(channel?.readyState!=='open'||now-lastSync<44)return;
   lastSync=now;
-  sendRoom({type:'state',fighters,wins,clock,phase,pointWinner,specialText,specialUntil,cinematic,celebration,
+  sendRoom({type:'state',fighters,wins,clock,phase,presentationTime,pointWinner,specialText,specialUntil,cinematic,celebration,
     sparks:sparks.slice(-44),round:byId('status').textContent,banner:banner.textContent,
     dialogue:byId('dialogue').textContent,clip:lastClip,fx:pendingFx,victory:pendingVictory,impact,shake});
   pendingFx='';pendingVictory=false;
@@ -503,15 +505,145 @@ byId('saveName').onclick=()=>{
  }
  populate();selectSetup();
 };
-function start(){
+function start(opening=true){
  unlockAudio();
  onlineActive=roomRole==='host'&&channel?.readyState==='open';
  wins=[0,0];pause=false;phase='fight';roundNumber=1;
- lineup=[player.value,onlineActive?remoteFighter:opponent.value];resetRound();startIntro(true);
+ lineup=[player.value,onlineActive?remoteFighter:opponent.value];resetRound();
+ if(opening)startIntro(true);else {intro=0;pointWinner=-1;shake=0;impact=0;}
  byId('pause').disabled=false;byId('pause').textContent='Pause';
  byId('status').textContent='Round 1';byId('start').textContent='Restart match';
 }
-byId('start').onclick=start;
+const screens={home:'homeScreen',select:'selectScreen',versus:'versusScreen',fight:'fightScreen'};
+const headings={home:'homeTitle',select:'selectTitle',versus:'versusTitle',fight:'fightTitle'};
+const versusLineTime=3.1,entranceLineTime=2.15;
+let screen='home',presentationTime=0,presentationCue=-1;
+let cheerGain=null;
+
+function setCrowd(active){
+ if(cheerGain){
+   const now=audioContext.currentTime;
+   cheerGain.gain.cancelScheduledValues(now);
+   cheerGain.gain.setTargetAtTime(.0001,now,.10);
+   cheerGain=null;
+ }
+ if(!active||!sound||!audioContext||typeof audioContext.createBuffer!=='function')return;
+ const buffer=audioContext.createBuffer(1,audioContext.sampleRate*2,audioContext.sampleRate);
+ const samples=buffer.getChannelData(0);
+ for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(.28+.35*Math.sin(i/samples.length*Math.PI*5)**2);
+ const crowd=audioContext.createBufferSource(), filter=audioContext.createBiquadFilter();
+ cheerGain=audioContext.createGain();
+ filter.type='bandpass';filter.frequency.value=850;filter.Q.value=.62;
+ crowd.buffer=buffer;crowd.loop=true;
+ const gain=cheerGain;gain.gain.value=.0001;
+ crowd.connect(filter);filter.connect(gain);gain.connect(audioContext.destination);
+ const now=audioContext.currentTime;
+ gain.gain.setTargetAtTime(.13,now,.22);
+ gain.gain.setTargetAtTime(.0001,now+2.65,.4);
+ crowd.start(now);crowd.stop(now+4.1);
+}
+function showScreen(next,focus=true){
+ if(next===screen)return;
+ if(screen==='select'||next==='select')setCrowd(next==='select');
+ screen=next;
+ Object.entries(screens).forEach(([name,id])=>{byId(id).hidden=name!==next;});
+ if(focus)byId(headings[next]).focus?.({preventScroll:true});
+}
+function syncPresentationScreen(){
+ const next=phase==='versus'?'versus':phase==='ready'?'select':'fight';
+ if(next==='versus'&&screen!=='versus')paintVersus();
+ showScreen(next);
+ byId('fightScreen').dataset.phase=phase;
+ const guest=roomRole==='guest';
+ byId('skipVersus').hidden=guest;
+ byId('skipEntrance').hidden=guest||phase!=='entrance';
+ byId('pause').hidden=phase==='entrance'||onlineActive;
+ byId('pause').disabled=phase!=='fight'&&phase!=='between';
+ byId('rematch').hidden=guest||phase!=='done';
+ if(phase==='versus'){
+   const right=presentationTime>=versusLineTime;
+   byId('faceoffLeft').classList.toggle('speaking',!right);
+   byId('faceoffRight').classList.toggle('speaking',right);
+ }
+}
+function paintVersus(){
+ fighters.forEach((fighter,i)=>{
+   const side=i?'Right':'Left';
+   byId('versus'+side+'Image').replaceChildren(portraitTile(fighter.index));
+   byId('versus'+side+'Name').textContent=roster[fighter.index][0];
+   byId('versus'+side+'Line').textContent='“'+signatureMoves[fighter.index].line+'”';
+ });
+}
+function introductionLine(side,kind){
+ const fighter=fighters[side], i=fighter.index;
+ const quote=kind==='versus'?signatureMoves[i].line:dialogueLines[i];
+ sayLine(roster[i][0]+': '+quote,kind+i,kind==='versus'?versusLineTime:entranceLineTime);
+}
+function beginMatchPresentation(){
+ if(roomRole==='guest')return;
+ start(false);
+ phase='versus';presentationTime=0;presentationCue=-1;
+ syncPresentationScreen();
+ advancePresentation(0);
+}
+function beginEntrances(){
+ phase='entrance';presentationTime=0;presentationCue=-1;
+ fighters.forEach((fighter,i)=>{fighter.x=i?865:35;fighter.walk=true;});
+ syncPresentationScreen();
+ advancePresentation(0);
+}
+function beginFight(){
+ fighters.forEach((fighter,i)=>{fighter.x=i?655:245;fighter.walk=false;});
+ held.clear();pressed.clear();peerPressed.clear();
+ window.speechSynthesis?.cancel();
+ byId('dialogue').textContent='';
+ phase='fight';startIntro(false);
+ syncPresentationScreen();
+}
+function advancePresentation(dt){
+ presentationTime+=dt;
+ const versus=phase==='versus', interval=versus?versusLineTime:entranceLineTime;
+ if(presentationTime>=interval*2){
+   if(versus)beginEntrances();else beginFight();
+   return;
+ }
+ const side=presentationTime>=interval?1:0;
+ if(presentationCue!==side){
+   presentationCue=side;introductionLine(side,phase);
+   if(!versus)announce(roster[fighters[side].index][0].toUpperCase());
+ }
+ if(!versus){
+   fighters.forEach((fighter,i)=>{
+     const progress=clamp01((presentationTime-i*interval)/1.1);
+     fighter.x=blend(i?865:35,i?655:245,easeOut(progress));
+     fighter.walk=progress>0&&progress<1;
+   });
+ }
+ syncPresentationScreen();
+}
+function returnToSelection(){
+ if(peer)closeRoom();
+ pause=false;phase='ready';wins=undefined;resetRound();
+ window.speechSynthesis?.cancel();
+ byId('dialogue').textContent='';announce('');
+ byId('start').textContent='Start match';
+ held.clear();pressed.clear();
+ syncPresentationScreen();
+}
+byId('enterGame').onclick=()=>{unlockAudio();showScreen('select');};
+byId('homeFriends').onclick=()=>{
+ unlockAudio();showScreen('select');byId('hostRoom').focus?.();
+ byId('friendRoom').scrollIntoView?.({block:'nearest'});
+};
+byId('backHome').onclick=()=>{if(peer)closeRoom();showScreen('home');};
+byId('start').onclick=beginMatchPresentation;
+byId('rematch').onclick=beginMatchPresentation;
+byId('backSelect').onclick=returnToSelection;
+byId('skipVersus').onclick=()=>{if(phase==='versus'&&roomRole!=='guest')beginEntrances();};
+byId('skipEntrance').onclick=()=>{if(phase==='entrance'&&roomRole!=='guest')beginFight();};
+if(location.hash.startsWith('#room=')||location.hash.startsWith('#offer='))showScreen('select',false);
+
+
 function startIntro(opening=false){
  intro=opening?2.5:1.05;pointWinner=-1;shake=0;impact=0;
  announce('ROUND '+roundNumber);
@@ -531,7 +663,7 @@ byId('pause').onclick=togglePause;
 const keys = new Set(['ArrowLeft','ArrowRight','ArrowUp','Shift','j','k','l']);
 function down(key){if(!held.has(key))pressed.add(key);held.add(key);}
 window.addEventListener('keydown',e=>{
- if(e.target.matches('input,select')||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(screen!=='fight'||e.target.matches('input,select')||e.ctrlKey||e.metaKey||e.altKey)return;
  const key=e.key.length===1?e.key.toLowerCase():e.key;
  if(key==='Escape'&&!e.repeat)togglePause();
  if(keys.has(key)){e.preventDefault();down(key);}
@@ -607,7 +739,7 @@ function endRound(){
  }
  byId('status').textContent=done?roster[fighters[winner].index][0]+' wins '+wins.join('–'):'Round score · '+wins.join('– ');
  phase=done?'done':'between';between=1.6;
- if(done){byId('start').textContent='Rematch';byId('pause').disabled=true;}
+ if(done){byId('start').textContent='Rematch';byId('pause').disabled=true;syncPresentationScreen();}
 }
 function update(dt){
  if(pause)return;
@@ -617,6 +749,7 @@ function update(dt){
  sparks.forEach(s=>{s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;});
  if(celebration)tickCelebration(dt);
  if(phase==='ready'||phase==='done')return;
+ if(phase==='versus'||phase==='entrance'){advancePresentation(dt);return;}
  if(cinematic){advanceCinematic(dt);return;}
  if(phase==='between'){
    between-=dt;
@@ -725,6 +858,7 @@ function background(t){
 }
 function drawFighter(f,t){
  const [name,,color]=roster[f.index];
+ if(phase==='entrance'&&fighters[1]===f&&presentationTime<entranceLineTime)return;
  const move=f.attack,spec=move&&attackSpec(f,move.key);
  const active=move&&move.elapsed>=spec.windup;
  const wind=move&&!active?Math.sin(move.elapsed/spec.windup*Math.PI*.5):0;
@@ -823,6 +957,7 @@ function frame(now){
    if(roomRole==='host'&&onlineActive)sendSnapshot(now);
  }
  score();pressed.clear();
+ if(screen!=='fight'){requestAnimationFrame(frame);return;}
  background(cinematic?0:total);
  if(cinematic)rect(0,0,900,450,'#07081986');
  drawCelebration();
