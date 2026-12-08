@@ -110,6 +110,11 @@ const dialogueLines = [
 let audioContext, voice, sound=true, subtitleUntil=0, nextBeat=0, beat=0;
 let shake=0, impact=0, intro=0, roundNumber=1, pointWinner=-1;
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const phonePortrait=window.matchMedia('(orientation: portrait) and (max-width: 900px) and (any-pointer: coarse)');
+phonePortrait.addEventListener?.('change',()=>{
+ held.clear();
+ pressed.clear();
+});
 function unlockAudio(){
  const AudioEngine=window.AudioContext||window.webkitAudioContext;
  if(!sound||!AudioEngine)return;
@@ -663,7 +668,7 @@ byId('pause').onclick=togglePause;
 const keys = new Set(['ArrowLeft','ArrowRight','ArrowUp','Shift','j','k','l']);
 function down(key){if(!held.has(key))pressed.add(key);held.add(key);}
 window.addEventListener('keydown',e=>{
- if(screen!=='fight'||e.target.matches('input,select')||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(phonePortrait.matches||screen!=='fight'||e.target.matches('input,select')||e.ctrlKey||e.metaKey||e.altKey)return;
  const key=e.key.length===1?e.key.toLowerCase():e.key;
  if(key==='Escape'&&!e.repeat)togglePause();
  if(keys.has(key)){e.preventDefault();down(key);}
@@ -947,7 +952,13 @@ function hud(){
 let last=performance.now(), total=0;
 function frame(now){
  const dt=Math.min(.033,(now-last)/1000);
- last=now;if(!pause)total+=dt;
+ last=now;
+ if(phonePortrait.matches&&!onlineActive){
+   pressed.clear();
+   requestAnimationFrame(frame);
+   return;
+ }
+ if(!pause)total+=dt;
  if(roomRole==='guest'&&channel?.readyState==='open'){
    if(pressed.size||now-lastSync>(held.size?30:65)){
      sendRoom({type:'input',held:[...held],pressed:[...pressed]});lastSync=now;

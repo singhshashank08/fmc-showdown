@@ -32,3 +32,87 @@
 .fight-screen[data-phase="entrance"] .stage{border-color:#ffb340}
 @media(max-width:720px){.selection-content{grid-template-columns:1fr;padding:0 10px 12px}.selection-hero{min-height:145px;padding:10px 12px}.selection-content .roster{grid-template-columns:repeat(2,minmax(0,1fr))}.faceoff{padding:4px}.faceoff p{font-size:.85rem}.fight-bar{align-items:flex-start}.fight-bar .actions{justify-content:flex-end}}
 @media(prefers-reduced-motion:reduce){.faceoff{transition:none}}
+
+/* Keep the arcade inside the usable viewport, including phone cutouts. */
+html,body{height:100%;overflow:hidden}
+body{overscroll-behavior:none}
+main{
+ display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px;
+ height:100vh;height:100dvh;
+ padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+         max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+main>header{margin:0;padding-bottom:8px}
+.screen{min-height:0;min-width:0}
+.select-screen{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.selection-hero{min-height:clamp(92px,24dvh,215px)}
+.selection-content{min-height:0;overflow:hidden}
+.selection-content>section,.selection-content>.panel{
+ min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;
+}
+.versus-screen{display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:8px}
+.versus-grid{width:100%;min-height:0;margin:0 auto}
+.faceoff-image{width:min(100%,clamp(110px,35dvh,280px))}
+.fight-screen{display:flex;flex-direction:column;overflow:hidden;gap:6px}
+.fight-bar{flex:none;margin:0}
+.fight-screen .stage{
+ display:grid;place-items:center;flex:1;min-height:0;min-width:0;
+ container-type:size;background:#090b14;
+}
+.arena-surface{position:relative;aspect-ratio:2;width:min(100%,200cqh);min-width:0}
+.arena-surface canvas{width:100%;height:auto;display:block}
+.fight-screen .controls{
+ position:static;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+ flex:none;margin:0;padding:0;gap:5px;
+}
+.fight-screen .controls button{
+ min-height:44px;min-width:0;padding:4px 3px;white-space:nowrap;
+ -webkit-tap-highlight-color:transparent;
+}
+.fight-screen .hint,.fight-screen .status{flex:none;margin:0;min-height:0}
+.rotate-phone{display:none}
+
+@media (max-width:900px) and (orientation:portrait) and (any-pointer:coarse){
+ main{display:none}
+ .rotate-phone{
+  height:100vh;height:100dvh;display:grid;place-content:center;justify-items:center;
+  gap:14px;text-align:center;padding:24px;
+  background:radial-gradient(ellipse at 50% 30%,#332145,#101019 66%);
+ }
+ .rotate-phone-icon{font-size:4rem;line-height:1;color:#ffb340}
+ .rotate-phone p{max-width:260px;color:#e4d3ed}
+}
+
+@media (orientation:landscape) and (max-height:550px){
+ main{gap:5px;padding-top:max(4px,env(safe-area-inset-top));padding-bottom:max(5px,env(safe-area-inset-bottom))}
+ main>header{padding-bottom:4px}
+ main>header h1{font-size:clamp(17px,3.7dvh,27px)}
+ main>header button,.fight-bar button,.versus-screen>button{padding:4px 8px;font-size:12px;min-height:32px}
+ .home-content{padding:clamp(10px,4dvh,24px) 6vw}
+ .home-content h2{font-size:clamp(2.5rem,18dvh,6rem);margin:8px 0 14px}
+ .home-content button{min-height:36px}
+ .selection-hero{min-height:clamp(53px,19dvh,98px);padding:5px 8px}
+ .selection-hero h2,.fight-bar h2{font-size:clamp(1rem,5dvh,1.45rem)}
+ .selection-content{grid-template-columns:minmax(0,1fr) minmax(180px,32%);gap:8px;padding:0 7px 7px}
+ .selection-content .roster{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:4px;margin-top:4px}
+ .selection-content .card{grid-template-columns:26px 1fr;min-height:44px;padding:3px 4px;gap:1px 4px;font-size:11px}
+ .selection-content .card .portrait{width:25px;height:32px}
+ .selection-content .card small{font-size:9px}
+ .selection-content .panel{padding:6px;font-size:12px}
+ .selection-content .panel h2{font-size:13px;margin-bottom:4px}
+ .selectors{gap:3px}
+ .selectors label{grid-template-columns:54px minmax(0,1fr)}
+ .selectors select,.selection-content button,.selection-content input{padding:3px 5px}
+ .selection-content .actions,.selection-content .room{margin-top:5px}
+ .versus-screen{gap:4px;padding:5px 8px}
+ .versus-grid{gap:8px}
+ .faceoff{padding:3px}
+ .faceoff-image{width:min(100%,35dvh)}
+ .faceoff h3{font-size:clamp(.82rem,4dvh,1.15rem);margin:3px 0}
+ .faceoff p{font-size:clamp(.66rem,3.4dvh,.95rem);min-height:0;margin-bottom:3px}
+ .fight-screen{gap:4px}
+ .fight-screen .hint,.fight-screen .status{display:none}
+ .fight-screen .controls button{font-size:clamp(.67rem,2vw,.95rem)}
+ .fight-bar{gap:4px}
+ .fight-bar .actions{gap:3px}
+}

@@ -1,7 +1,13 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FMC Showdown</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FMC Showdown</title>
 <link rel="stylesheet" href="/game.css"></head>
-<body><main>
+<body>
+<aside class="rotate-phone" aria-labelledby="rotateTitle">
+  <span class="rotate-phone-icon" aria-hidden="true">↻</span>
+  <h2 id="rotateTitle">Rotate to play</h2>
+  <p>Turn your phone sideways to fit the arena and all seven controls on screen.</p>
+</aside>
+<main>
 <header><h1>FMC <span>SHOWDOWN</span></h1><button id="sound" aria-pressed="true">Sound on</button></header>
 <section id="homeScreen" class="screen home-screen" aria-labelledby="homeTitle">
   <div class="home-content"><p class="eyebrow">The Growth Team Arcade</p><h2 id="homeTitle" tabindex="-1">FMC<br><strong>SHOWDOWN</strong></h2>
@@ -36,12 +42,11 @@
 </section>
 <section id="fightScreen" class="screen fight-screen" hidden aria-labelledby="fightTitle">
   <div class="fight-bar"><h2 id="fightTitle" tabindex="-1">Growth War Room</h2>
-    <div class="actions"><button id="skipEntrance" hidden>Skip entrances</button><button id="pause" disabled>Pause</button><button id="backSelect">Fighter select</button></div>
+    <div class="actions"><button id="skipEntrance" hidden>Skip entrances</button><button id="pause" disabled>Pause</button><button id="backSelect">Fighter select</button><button class="primary" id="rematch" hidden>Rematch</button></div>
   </div>
-  <div class="stage"><canvas id="arena" width="900" height="450" aria-label="FMC Showdown match"></canvas><div class="banner" id="banner"></div><div class="dialogue" id="dialogue" aria-live="polite"></div></div>
+  <div class="stage"><div class="arena-surface"><canvas id="arena" width="900" height="450" aria-label="FMC Showdown match"></canvas><div class="banner" id="banner"></div><div class="dialogue" id="dialogue" aria-live="polite"></div></div></div>
   <div class="controls" aria-label="Touch controls"><button data-key="ArrowLeft" aria-label="Move left">◀</button><button data-key="ArrowRight" aria-label="Move right">▶</button><button data-key="ArrowUp">Jump</button><button data-key="Shift">Block</button><button data-key="j">Jab</button><button data-key="k">Kick</button><button data-key="l">Special</button></div>
   <p class="hint"><small>← → Move · ↑ Jump · Shift Block · J Jab · K Kick · L Special · Esc Pause</small></p>
   <p class="status" id="status" aria-live="polite">First to two rounds wins. Land hits or block to charge your special.</p>
-  <button class="primary" id="rematch" hidden>Rematch</button>
 </section>
 </main><script defer src="/cinematics.js"></script><script defer src="/game.js"></script></body></html>
