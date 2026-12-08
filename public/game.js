@@ -61,7 +61,7 @@ function prepareFighterSheet(sheet,group){
 }
 for(const [group,source] of fullBodySources.entries()){
  const sheet=new Image();
- sheet.onload=()=>prepareFighterSheet(sheet,group);
+ sheet.onload=()=>{prepareFighterSheet(sheet,group);renderSelectionPreviews();};
  sheet.src=source;
 }
 
@@ -273,12 +273,31 @@ function resetRound(){
  fighters=[setupFighter(left,245,1),setupFighter(right,655,-1)];
  clock=45;cpuThink=.35;sparks=[];specialText='';specialUntil=0;
 }
+function renderSelectionPreviews(){
+ const connected=channel?.readyState==='open';
+ const slots=[['playerPreview',+player.value,1],['rivalPreview',connected?remoteFighter:+opponent.value,-1]];
+ byId('rivalRole').textContent=connected?'Player 2':'CPU opponent';
+ for(const [id,index,direction] of slots){
+   const preview=byId(id), paint=preview.getContext('2d');
+   const fighter=roster[index]||roster[0], frame=fullBodyFrames[index]?.[0];
+   byId(id+'Name').textContent=fighter[0];
+   preview.parentElement?.style.setProperty('--fighter-accent',fighter[2]);
+   paint.clearRect(0,0,320,400);
+   if(!frame)continue;
+   const scale=Math.min(314/frame.width,387/frame.height);
+   paint.save();paint.translate(160,395);paint.scale(direction,1);
+   paint.drawImage(frame.layer,frame.x,frame.y,frame.width,frame.height,
+     -frame.width*scale/2,-frame.bottom*scale,frame.width*scale,frame.height*scale);
+   paint.restore();
+ }
+}
 function selectSetup(){
  Array.from(byId('roster').children).forEach((card,i)=>card.setAttribute('aria-pressed',i===+player.value));
  byId('rename').value=roster[player.value][0];
  byId('quote').value=signatureMoves[player.value].line;
  if(typeof channel!=='undefined'&&channel)sendRoom({type:'fighter',index:+player.value});
  if(phase==='ready') resetRound();
+ renderSelectionPreviews();
 }
 const roomStatus = byId('roomStatus');
 const peerKeys = new Set();
@@ -311,6 +330,7 @@ function closeRoom(message='Room closed.') {
   byId('start').disabled = false;
   byId('shareRoom').hidden = true;
   byId('leaveRoom').hidden = true;
+  renderSelectionPreviews();
 }
 function sendRoom(message) {
   if (channel?.readyState === 'open' && channel.bufferedAmount < 65536)
@@ -321,6 +341,7 @@ function attachChannel(connection, dataChannel) {
   channel.onopen = () => {
     if(peer!==connection)return;
     byId('start').disabled = roomRole === 'guest';
+    renderSelectionPreviews();
     roomStatus.textContent = roomRole === 'host'
       ? 'Friend connected. Pick your fighter and start the match.'
       : 'Connected. Pick your fighter while the host starts the match.';
@@ -337,6 +358,7 @@ function attachChannel(connection, dataChannel) {
     if(message.type==='fighter'&&Number.isInteger(message.index)&&roster[message.index]){
       remoteFighter=message.index;
       if(roomRole==='host')opponent.value=remoteFighter;
+      renderSelectionPreviews();
     }
     if (roomRole === 'host' && message.type === 'input') {
       if(!Array.isArray(message.held)||!Array.isArray(message.pressed))return;
@@ -551,6 +573,7 @@ function showScreen(next,focus=true){
  if(next===screen)return;
  if(screen==='select'||next==='select')setCrowd(next==='select');
  screen=next;
+ byId('arcade').dataset.screen=next;
  Object.entries(screens).forEach(([name,id])=>{byId(id).hidden=name!==next;});
  if(focus)byId(headings[next]).focus?.({preventScroll:true});
 }
@@ -635,9 +658,36 @@ function returnToSelection(){
  held.clear();pressed.clear();
  syncPresentationScreen();
 }
+const fullscreenControls=[byId('fullscreen'),byId('fightFullscreen')];
+function syncFullscreen(){
+ const active=Boolean(document.fullscreenElement||document.webkitFullscreenElement);
+ fullscreenControls.forEach(button=>{
+   button.textContent=active?'Exit full screen':'Full screen';
+   button.setAttribute('aria-pressed',active);
+ });
+}
+async function toggleFullscreen(){
+ const root=document.documentElement;
+ const enter=root?.requestFullscreen||root?.webkitRequestFullscreen;
+ const exit=document.exitFullscreen||document.webkitExitFullscreen;
+ try{
+   if(document.fullscreenElement||document.webkitFullscreenElement)await exit?.call(document);
+   else if(enter)await enter.call(root);
+ }catch{
+   // The fixed viewport layout remains available in embedded or restricted browsers.
+ }
+ syncFullscreen();
+}
+fullscreenControls.forEach(button=>{
+ button.onclick=toggleFullscreen;
+ button.hidden=!(document.documentElement?.requestFullscreen||document.documentElement?.webkitRequestFullscreen);
+});
+document.addEventListener('fullscreenchange',syncFullscreen);
+document.addEventListener('webkitfullscreenchange',syncFullscreen);
+
 byId('enterGame').onclick=()=>{unlockAudio();showScreen('select');};
 byId('homeFriends').onclick=()=>{
- unlockAudio();showScreen('select');byId('hostRoom').focus?.();
+ unlockAudio();showScreen('select');byId('setupPanel').open=true;byId('hostRoom').focus?.();
  byId('friendRoom').scrollIntoView?.({block:'nearest'});
 };
 byId('backHome').onclick=()=>{if(peer)closeRoom();showScreen('home');};
@@ -646,7 +696,7 @@ byId('rematch').onclick=beginMatchPresentation;
 byId('backSelect').onclick=returnToSelection;
 byId('skipVersus').onclick=()=>{if(phase==='versus'&&roomRole!=='guest')beginEntrances();};
 byId('skipEntrance').onclick=()=>{if(phase==='entrance'&&roomRole!=='guest')beginFight();};
-if(location.hash.startsWith('#room=')||location.hash.startsWith('#offer='))showScreen('select',false);
+if(location.hash.startsWith('#room=')||location.hash.startsWith('#offer=')){showScreen('select',false);byId('setupPanel').open=true;}
 
 
 function startIntro(opening=false){
@@ -675,9 +725,30 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>held.delete(e.key.length===1?e.key.toLowerCase():e.key));
 window.addEventListener('blur',()=>{held.clear();pressed.clear();});
+const touchKeys=new Map();
+function updateTouchKey(id,key){
+ const old=touchKeys.get(id);
+ if(old===key)return;
+ touchKeys.delete(id);
+ if(old&&![...touchKeys.values()].includes(old))held.delete(old);
+ if(key){touchKeys.set(id,key);down(key);}
+}
+window.addEventListener('blur',()=>touchKeys.clear());
+phonePortrait.addEventListener?.('change',()=>touchKeys.clear());
 document.querySelectorAll('[data-key]').forEach(button=>{
- button.onpointerdown=e=>{e.preventDefault();button.setPointerCapture(e.pointerId);down(button.dataset.key);};
- for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,()=>held.delete(button.dataset.key));
+ const pad=button.closest('.direction-pad');
+ button.onpointerdown=e=>{
+   e.preventDefault();
+   button.setPointerCapture(e.pointerId);
+   updateTouchKey(e.pointerId,button.dataset.key);
+ };
+ if(pad)button.onpointermove=e=>{
+   if(!button.hasPointerCapture(e.pointerId))return;
+   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]');
+   updateTouchKey(e.pointerId,target&&pad.contains(target)?target.dataset.key:undefined);
+ };
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])
+   button.addEventListener(event,e=>updateTouchKey(e.pointerId,undefined));
  button.onclick=e=>{if(e.detail===0)pressed.add(button.dataset.key);};
 });
 function victorySting(){
