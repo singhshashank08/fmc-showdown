@@ -124,7 +124,7 @@ main>header{margin:0;padding-bottom:8px}
 .select-screen .selection-hero{min-height:0;background:none;text-align:center;padding:.45rem 1rem}
 .selection-content{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,.9fr) minmax(0,1fr);gap:clamp(5px,2vw,24px);align-items:stretch;overflow:visible}
 .selection-content>section{align-self:center;max-height:100%;overflow:auto}
-.selection-content .roster{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(3px,.6vw,9px);width:min(100%,52dvh);margin:auto}
+.selection-content .roster{grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,.6vw,9px);width:min(100%,65dvh);margin:auto}
 .selection-content .card{display:grid;grid-template-columns:1fr;place-items:center;min-height:0;aspect-ratio:1;padding:0;border:1px solid #608393;border-bottom:3px solid var(--accent);overflow:hidden}
 .selection-content .card[aria-pressed=true]{outline:2px solid #ffe18a;outline-offset:-3px;box-shadow:0 0 10px #ffc04e86}
 .selection-content .card .portrait{grid-row:1;width:100%;height:100%;border-radius:0}
@@ -167,7 +167,7 @@ main>header{margin:0;padding-bottom:8px}
 @media (orientation:landscape) and (max-height:550px){
  .select-screen .selection-hero{padding:3px 6px}
  .select-screen .selection-content{grid-template-columns:minmax(0,1fr) minmax(110px,.82fr) minmax(0,1fr);padding-bottom:0}
- .selection-content .roster{width:min(100%,48dvh);margin:auto}
+ .selection-content .roster{width:min(100%,60dvh);margin:auto}
  .selection-content .setup-panel{font-size:.68rem;padding:4px}
  .select-actions{padding:3px 4px}
  .select-actions button{padding:4px 8px;font-size:.77rem}

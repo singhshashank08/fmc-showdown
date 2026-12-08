@@ -12,12 +12,13 @@ const choreography = [
  ['stealth','#f29686',2.31,64,[[0,0,0,0,0],[.56,.08,0,0,-.11],[.75,.98,0,1,.2],[1.10,.47,18,0,-.08],[1.40,1,0,2,.16],[2.06,.85,0,0,0]],[[.75,.28],[1.40,.72]],['square',86,128,64],'Camera off. Match over.'],
  ['revamp','#28caff',2.58,72,[[0,0,0,0,0],[.55,.39,0,0,-.14],[.89,1,0,1,.22],[1.23,.71,10,0,-.10],[1.51,1,0,3,.17],[1.77,1,22,2,.13],[2.29,.88,0,0,0]],[[.89,.27],[1.51,.36],[1.77,.37]],['sawtooth',98,157,247],'I took care of it. Revamp complete.'],
  ['override','#ffc04e',2.72,85,[[0,0,0,0,0],[.60,.18,0,0,-.16],[1.10,.83,36,3,.25],[1.35,1,0,3,.10],[2.39,.85,0,0,0]],[[1.35,1]],['triangle',262,330,523],'Guys, we needed 500 FMC. There it is.'],
- ['split','#aafaef',2.33,98,[[0,0,0,0,0],[.51,.4,11,0,-.06],[.84,.9,0,1,.14],[1.08,.58,30,0,-.18],[1.51,1,0,3,.09],[2.05,.87,0,0,0]],[[.84,.26],[1.51,.74]],['sine',330,495,742],'I switched the segment. You stayed put.'],
+ ['micdrop','#9dd7ff',2.72,104,[[0,0,0,0,0],[.48,.32,0,3,-.08],[.82,.58,0,3,.05],[1.26,.76,17,3,.13],[1.76,1,35,2,.22],[2.15,.78,0,1,.08],[2.52,.73,0,0,0]],[[.82,.22],[1.26,.28],[1.76,.50]],['sine',330,495,742],'carlo ka bhayija hu mei'],
  ['wave','#65b8ff',2.53,170,[[0,0,0,0,0],[.58,.23,0,3,-.15],[1.19,1,0,3,.19],[1.84,.82,0,3,-.05],[2.24,.79,0,0,0]],[[1.19,.32],[1.49,.28],[1.77,.4]],['sine',185,247,371],'That’s what conversion looks like.'],
  ['roadblock','#f88874',2.49,68,[[0,0,0,0,0],[.43,.34,0,0,-.13],[.84,1,0,2,.17],[1.24,.71,14,0,-.09],[1.55,1,0,1,.24],[2.21,.93,0,0,0]],[[.84,.35],[1.55,.65]],['square',104,139,208],'Your journey ends here.'],
- ['burst','#ffe38a',2.35,58,[[0,0,0,0,0],[.54,.21,0,0,-.16],[.83,1,0,1,.22],[1.12,.77,17,0,-.04],[1.40,1,0,2,.18],[2.05,.92,0,0,0]],[[.83,.47],[1.4,.53]],['triangle',554,234,117],'I ran it twice. Same result.'],
+ ['trust','#ff8599',2.62,66,[[0,0,0,0,0],[.48,.24,0,3,-.19],[.83,.45,0,3,-.12],[1.12,.16,9,0,-.27],[1.42,1,19,1,.33],[1.86,1,0,3,.10],[2.34,.82,0,0,0]],[[1.42,.58],[1.86,.42]],['triangle',554,234,117],'i dont trust on you words buddy'],
  ['spark','#f4a1ff',2.55,104,[[0,0,0,0,0],[.46,.52,10,3,-.12],[.79,.94,26,3,.13],[1.22,.71,12,0,-.08],[1.58,1,0,2,.12],[2.21,.88,0,0,0]],[[.79,.22],[1.13,.28],[1.58,.5]],['triangle',698,932,1175],'Approved, shipped, and undefeated.'],
- ['channel','#ffb881',2.28,80,[[0,0,0,0,0],[.42,.32,0,0,-.10],[.76,1,20,2,.12],[1.11,.72,20,0,-.16],[1.47,1,0,1,.19],[1.99,.83,0,0,0]],[[.76,.41],[1.47,.59]],['sawtooth',147,294,196],'Switch the channel. I’m still here.']
+ ['channel','#ffb881',2.28,80,[[0,0,0,0,0],[.42,.32,0,0,-.10],[.76,1,20,2,.12],[1.11,.72,20,0,-.16],[1.47,1,0,1,.19],[1.99,.83,0,0,0]],[[.76,.41],[1.47,.59]],['sawtooth',147,294,196],'Switch the channel. I’m still here.'],
+ ['noodles','#ffd16c',3.2,100,[[0,0,0,0,0],[.50,.33,0,3,-.10],[.89,.54,0,3,.11],[1.30,.78,29,2,-.16],[1.77,1,47,2,.21],[2.34,1,0,3,.17],[2.89,.79,0,0,0]],[[1.05,.20],[1.77,.30],[2.34,.50]],['triangle',523,659,784],'chowmein khalo chowmein']
 ].map(([effect,color,end,gap,frames,hits,sound,finalLine])=>({effect,color,end,gap,frames,hits,sound,finalLine}));
 
 const victoryPoses=[
@@ -161,11 +162,22 @@ function drawSignatureEffect(){
    label('500',x,y+12,68,color,'center');
    for(let i=0;i<3;i++)line([[x-45,y+25+i*8],[x+45,y+25+i*8]],color,2);
    break;
- case 'split':
+ case 'micdrop': {
+   const energy=clamp01(t/1.75), direction=attacker.dir;
    for(let i=0;i<5;i++){
-     const shift=Math.sin(i*4+t*13)*15;
-     line([[origin,y+i*11-24],[crossover,y+shift],[x,y+i*11-24]],color,2);
-   }break;
+     const r=16+((t*160+i*20)%104);
+     const points=Array.from({length:15},(_,j)=>{
+       const a=(j/14-.5)*Math.PI*.93;
+       return [crossover+direction*Math.cos(a)*r,y+Math.sin(a)*r];
+     });
+     line(points,i%2?color:'#ecfaff',2+burst*3);
+   }
+   for(let i=0;i<12;i++){
+     const h=(9+Math.abs(Math.sin(i*2.3+t*17))*34)*energy;
+     rect(x-52+i*9,y+50-h,5,h,i%3?color:'#effaff');
+   }
+   break;
+ }
  case 'channel':
    for(let i=0;i<3;i++){
      const xx=blend(origin,x,(t*1.7+i*.29)%1);
@@ -180,9 +192,39 @@ function drawSignatureEffect(){
  case 'roadblock':
    for(let i=0;i<4;i++)line([[x-37+i*11,y+35],[x-10+i*11,y-35]],color,5);
    break;
- case 'burst':
-   for(let i=0;i<5;i++)line([[origin,y+20-i*10],[x-36+i*13,y-22+i*7]],color,i%2?2:5);
+ case 'trust': {
+   const radius=20+burst*43;
+   const shield=Array.from({length:7},(_,i)=>{
+     const angle=i*Math.PI/3;
+     return [crossover+Math.cos(angle)*radius,y+Math.sin(angle)*radius];
+   });
+   line(shield,color,4);
+   if(cut.hitCount)for(let i=0;i<8;i++){
+     const a=i*Math.PI/4, r=radius+since*110;
+     line([[x+Math.cos(a)*r,y+Math.sin(a)*r],
+           [x+Math.cos(a+.14)*(r+24),y+Math.sin(a+.14)*(r+24)]],i%2?color:'#fff0ef',3);
+   }
+   else label('?',crossover,y+13,31,'#fff1f2','center');
    break;
+ }
+ case 'noodles': {
+   const progress=clamp01(t/2.34);
+   for(let strand=0;strand<8;strand++){
+     const trail=Array.from({length:22},(_,i)=>{
+       const along=i/21, angle=along*8.5+t*8+strand*.54;
+       const radius=(21+25*progress+strand*2.4)*along;
+       return [blend(origin,x,along*progress)+Math.cos(angle)*radius,
+               y+Math.sin(angle)*radius*.72];
+     });
+     line(trail,strand%3?'#ffd072':'#fff2b4',2+burst*1.8);
+   }
+   for(let i=0;i<9;i++){
+     const a=i*2.4+t*3, r=21+progress*60;
+     ellipse(crossover+Math.cos(a)*r,y+Math.sin(a)*r,3,2,i%2?'#88eb96':'#ef8365');
+   }
+   if(cut.hitCount===3)ellipse(x,y+35,18+burst*82,4+burst*9,'#ffd38780');
+   break;
+ }
  case 'spark':
    for(let i=0;i<14;i++){
      const a=i*2.39996+t,r=25+(i*11)%49;

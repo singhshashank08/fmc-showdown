@@ -6,9 +6,10 @@ const roster = [
  ['Valentina Ospina','Lifecycle Loop','#ed83ff',1,2],['Shaurya Pal','Sprint Strike','#51e8c3',4,0],
  ['Amisha Sharma','Launch Pulse','#ff7b9e',5,0],['Aman K. Singh','Stealth Sync','#dbc990',6,0],
  ['Vasu Mittal','Bundle Breaker','#458dff',3,0],['Karthik Krishna','Growth Override','#79dcf1',7,0],
- ['Rishabh Sharma','Segment Switch','#8ea8ff',1,2],['Thiago Bonato','Conversion Wave','#f27b57',3,1],
- ['Shubham A. Sharma','Journey Jam','#44d8a3',3,0],['Sanket','Data Burst','#efdb77',3,0],
- ['Lavish','Creative Spark','#c979ee',4,0],['Bhandari','Channel Boost','#fa926b',0,0]
+ ['Rishabh Sharma','Carlo’s Soundcheck','#8ea8ff',1,2],['Thiago Bonato','Conversion Wave','#f27b57',3,1],
+ ['Shubham A. Sharma','Journey Jam','#44d8a3',3,0],['Sanket','Trust Check','#efdb77',3,0],
+ ['Lavish','Creative Spark','#c979ee',4,0],['Bhandari','Channel Boost','#fa926b',0,0],
+ ['Sheshank Pandey','Chow Mein Cyclone','#ffc46a',0,0]
 ];
 const byId = id => document.getElementById(id);
 const canvas = byId('arena'), ctx = canvas.getContext('2d');
@@ -18,10 +19,14 @@ const atlasSource = '/assets/portraits.jpg';
 const room = new Image();
 const roomSource='/assets/growth-war-room.jpg';
 if(roomSource)room.src=roomSource;
-const fullBodyFrames = Array.from({length:16},()=>[]);
+const fullBodyFrames = Array.from({length:roster.length},()=>[]);
+const featuredPortraits=new Map();
+const featuredSheetSource='/assets/fighters-signatures.jpg';
+const featuredRows=[13,10,16];
+const featuredRowEdges=[0,.285,.572,.876];
 const fullBodySources = ['/assets/fighters-01.jpg', '/assets/fighters-02.jpg', '/assets/fighters-03.jpg', '/assets/fighters-04.jpg'];
 
-function prepareFighterSheet(sheet,group){
+function prepareFighterSheet(sheet,group,rows){
  const layer=document.createElement('canvas');
  layer.width=sheet.naturalWidth;
  layer.height=sheet.naturalHeight;
@@ -40,10 +45,14 @@ function prepareFighterSheet(sheet,group){
  paint.putImageData(pixels,0,0);
  const tileWidth=Math.floor(layer.width/4),tileHeight=Math.floor(layer.height/4);
  const margin=2;
- for(let row=0;row<4;row++){
+ for(let row=0;row<(rows?.length??4);row++){
+   const fighterIndex=rows?.[row]??(group*4+row);
+   if(!rows&&featuredPortraits.has(fighterIndex))continue;
    for(let pose=0;pose<4;pose++){
-     const x=pose*tileWidth+margin,y=row*tileHeight+margin;
-     const width=tileWidth-2*margin,height=tileHeight-2*margin;
+     const top=rows?Math.round(featuredRowEdges[row]*layer.height):row*tileHeight;
+     const bottomEdge=rows?Math.round(featuredRowEdges[row+1]*layer.height):(row+1)*tileHeight;
+     const x=pose*tileWidth+margin,y=top+margin;
+     const width=tileWidth-2*margin,height=bottomEdge-top-2*margin;
      let bottom=0;
      const torso=[];
      for(let dy=0;dy<height;dy++){
@@ -55,7 +64,17 @@ function prepareFighterSheet(sheet,group){
      }
      torso.sort((a,b)=>a-b);
      const center=torso.length?torso[Math.floor(torso.length*.48)]:width/2;
-     fullBodyFrames[group*4+row][pose]={layer,x,y,width,height,center,bottom:bottom||height*.94};
+     fullBodyFrames[fighterIndex][pose]={layer,x,y,width,height,center,bottom:bottom||height*.94};
+     if(rows&&pose===0){
+       const portrait=document.createElement('canvas');
+       portrait.width=portrait.height=128;
+       const size=Math.round(width*.60);
+       const left=Math.max(0,Math.min(width-size,center-size/2));
+       const art=portrait.getContext('2d');
+       art.fillStyle='#19253b';art.fillRect(0,0,128,128);
+       art.drawImage(layer,x+left,y,size,size,0,0,128,128);
+       featuredPortraits.set(fighterIndex,portrait.toDataURL('image/png'));
+     }
    }
  }
 }
@@ -64,6 +83,14 @@ for(const [group,source] of fullBodySources.entries()){
  sheet.onload=()=>{prepareFighterSheet(sheet,group);renderSelectionPreviews();};
  sheet.src=source;
 }
+
+const featuredSheet=new Image();
+featuredSheet.onload=()=>{
+ prepareFighterSheet(featuredSheet,0,featuredRows);
+ populate();
+ selectSetup();
+};
+featuredSheet.src=featuredSheetSource;
 
 const atlas = new Image();
 if(atlasSource) atlas.src=atlasSource;
@@ -74,7 +101,9 @@ const characterSpecials={
   8:{name:'Revamp Rush',line:'I’ll take care of it. Let’s revamp!',tones:[98,147,196],prop:'REVAMP'},
   6:{name:'Migration Loop',line:'I’ll circle back to you. Migration!',tones:[440,660,880],prop:'MIGRATION'},
   9:{name:'500 FMC Override',line:'Guys, we need 500 FMC!',tones:[261.63,329.63,523.25],prop:'500 FMC'},
-  13:{name:'Foam Shank Dash',line:'Special move incoming!',tones:[554,234,117],prop:'FOAM BLADE'}
+  10:{name:'Carlo’s Soundcheck',line:'carlo ka bhayija hu mei',tones:[330,495,742]},
+  13:{name:'Trust Check',line:'i dont trust on you words buddy',tones:[554,234,117]},
+  16:{name:'Chow Mein Cyclone',line:'chowmein khalo chowmein',tones:[523,659,784]}
 };
 Object.entries(characterSpecials).forEach(([i,move])=>{roster[i][1]=move.name;});
 roster[9][0]='Karthik Krishna (KK)';
@@ -94,18 +123,20 @@ const signatureMoves = [
  ['break',120,37,64,.41,'Heavy close-range guard break','Your journey just hit a roadblock.'],
  ['wave',290,28,43,.36,'Fast long-range burst','I ran it twice. Same result.'],
  ['recover',200,19,34,.27,'Restores 12 health on hit','Here’s the creative that got approved.'],
- ['rush',160,23,80,.25,'Advancing strike with big knockback','Switch the channel. I’m still here.']
+ ['rush',160,23,80,.25,'Advancing strike with big knockback','Switch the channel. I’m still here.'],
+ ['wave',245,30,52,.32,'Three-hit golden noodle cyclone','chowmein khalo chowmein']
  ].map(([type,range,damage,push,windup,description,line])=>
    ({type,range,damage,push,windup,time:windup+.46,description,line}));
 for(const [i,special] of Object.entries(characterSpecials))signatureMoves[i].line=special.line;
 Object.assign(signatureMoves[8],{type:'rush',range:145,description:'Advancing revamp strike'});
 Object.assign(signatureMoves[6],{type:'recover',range:220,description:'Migration loop restores 12 health on hit'});
-Object.assign(signatureMoves[13],{type:'rush',range:125,description:'Foam-prop dash'});
+Object.assign(signatureMoves[13],{type:'rush',range:125,description:'Feint, palm counter and shockwave'});
+Object.assign(signatureMoves[10],{description:'Microphone pulses and a bass-drop finisher'});
 const dialogueLines = [
  'The campaign is live.', 'I brought the numbers.', 'Time to close the loop.', 'Let’s check that funnel.',
  'Right message. Right moment.', 'I’m already on the next sprint.', 'Ready for launch?', 'Camera off. Game on.',
  'Let’s bundle this up.', 'Show me the growth.', 'I’ve got a segment for that.', 'Watch that conversion climb.',
- 'Your journey ends here.', 'I ran the numbers twice.', 'Here’s the final creative.', 'Time to switch channels.'
+ 'Your journey ends here.', 'I ran the numbers twice.', 'Here’s the final creative.', 'Time to switch channels.', 'chowmein khalo chowmein'
 ];
 let audioContext, voice, sound=true, subtitleUntil=0, nextBeat=0, beat=0;
 let shake=0, impact=0, intro=0, roundNumber=1, pointWinner=-1;
@@ -180,9 +211,11 @@ function sayLine(line,clip,seconds=2.1){
    const fighter=Number(clip.match(/\d+$/)?.[0]??-1);
    const spoken=(line.includes(': ')?line.split(': ').slice(1).join(': '):line).replace('500 FMC','Five hundred F M C');
    voice=new SpeechSynthesisUtterance(spoken.replace(/FMC/g,'F M C'));
-   const voices=speech.getVoices().filter(item=>item.lang.startsWith('en'));
+   const availableVoices=speech.getVoices();
+   const hindi=fighter===10||fighter===16;
+   const voices=availableVoices.filter(item=>item.lang.startsWith(hindi?'hi':'en'));
    if(fighter>=0&&voices.length)voice.voice=voices[fighter%voices.length];
-   voice.lang=voice.voice?.lang||'en-US';voice.rate=fighter<0?1.03:.96+(fighter%6)*.07;
+   voice.lang=voice.voice?.lang||(hindi?'hi-IN':'en-US');voice.rate=fighter<0?1.03:.96+(fighter%6)*.07;
    voice.pitch=fighter<0?.72:.83+(fighter%5)*.11;
    voice.volume=.92;speech.speak(voice);
  }
@@ -203,7 +236,8 @@ function portraitTile(i){
  const tile=document.createElement('span');tile.className='portrait';tile.setAttribute('aria-hidden','true');
  const photo=portraits.get(i);
  if(photo){tile.style.backgroundImage='url('+photo.src+')';tile.style.backgroundSize='cover';}
- else if(atlasSource){
+ else if(featuredPortraits.has(i)){tile.style.backgroundImage='url('+featuredPortraits.get(i)+')';tile.style.backgroundSize='cover';}
+ else if(i<16&&atlasSource){
    tile.style.backgroundImage='url('+atlasSource+')';tile.style.backgroundSize='400% 400%';
    tile.style.backgroundPosition=(i%4)*100/3+'% '+Math.floor(i/4)*100/3+'%';
  }else tile.textContent=initials(roster[i][0]);
@@ -983,15 +1017,14 @@ function drawFighter(f,t){
    line([[40,-113],[50,-76],[40,-38]],'#81eeff',3);
  }
  const fabric=f.flash?'#fff2d5':color;
- if(move?.key==='l'&&characterSpecials[f.index]){
+ if(move?.key==='l'&&characterSpecials[f.index]?.prop){
    const prop=characterSpecials[f.index].prop;
    const from=move.elapsed<spec.windup?39:39+Math.min(1,(move.elapsed-spec.windup)/.23)*Math.min(spec.range,220);
    if(f.index===0){
      rect(from-15,-108,30,21,'#131123');rect(from-12,-105,24,15,'#5af5e1');
      line([[from-20,-86],[from+19,-86]],'#e4eeff',4);
      if(active){rect(from-39,-133,78,17,'#ffb340');label('CAMPAIGN',from,-120,11,'#1c1222','center');}
-   }else if(f.index===13){
-     line([[32,-77],[62,-106]],'#403144',8);line([[60,-104],[80,-125]],'#ffd384',10);
+
    }else{
      ctx.strokeStyle=fabric;ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(from,-88,24+extension*13,24+extension*13,0,0,Math.PI*2);ctx.stroke();
      ctx.save();ctx.translate(from,-119);ctx.scale(f.dir,1);
